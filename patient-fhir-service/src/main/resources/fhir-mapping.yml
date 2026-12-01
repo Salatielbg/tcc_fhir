@@ -1,0 +1,18 @@
+fhir:
+  mapping:
+    patient:
+      id: "$.tb_beneficiario.CD_BENEFICIARIO"
+      name: "$.tb_pessoa.NM_PESSOA"
+      birthDate: "$.tb_pessoa.DT_NASCIMENTO"
+      gender: "$.tb_pessoa.CD_SEXO"
+      cpf: "$.tb_pessoa.NR_CPF"
+      status: "$.tb_beneficiario.ST_BENEFICIARIO"
+    coverage:
+      id: "$.tb_beneficiario.CD_BENEFICIARIO"
+      status: "$.tb_titular.ST_TITULO"
+      subscriberId: "$.tb_titular.CD_TITULO"
+      beneficiaryId: "$.tb_beneficiario.CD_BENEFICIARIO"
+      dependent: "$.tb_beneficiario.CD_GRAU_PARENTESCO"
+      periodStart: "$.tb_titular.DT_CONTRATO"
+      network: "$.tb_plano.DS_PLANO"
+      memberId: "$.tb_beneficiario.NR_CARTEIRA"

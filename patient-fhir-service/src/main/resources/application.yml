@@ -1,0 +1,81 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: patient-fhir-service
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        concurrency: 2
+        max-concurrency: 4
+        prefetch: 25
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+  datasource:
+    url: jdbc:postgresql://localhost:5432/clinic_legacy
+    username: postgres
+    password: postgrespassword
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=60m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.tcc: INFO
+    org.springframework.amqp: WARN
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    tryItOutEnabled: true
+
+# Regras Mapeamento
+fhir:
+  mapping:
+    patient:
+      id: "$.tb_beneficiario.CD_BENEFICIARIO"
+      pessoa: "$.tb_beneficiario.CD_PESSOA"
+      carteira: "$.tb_beneficiario.NR_CARTEIRA"
+      status: "$.tb_beneficiario.ST_BENEFICIARIO"
+    coverage:
+      id: "$.tb_beneficiario.CD_BENEFICIARIO"
+      status: "$.tb_beneficiario.ST_BENEFICIARIO"
+      statusDate: "$.tb_beneficiario.DT_CANCELAMENTO"
+      subscriberId: "$.tb_titular.CD_TITULO"
+      beneficiaryId: "$.tb_beneficiario.CD_BENEFICIARIO"
+      dependent: "$.tb_beneficiario.CD_GRAU_PARENTESCO"
+      periodStart: "$.tb_beneficiario.DT_INCLUSAO"
+      periodEnd: "$.tb_beneficiario.DT_VALIDADE"
+      titular: "$.tb_beneficiario.CD_TITULO"
+
+app:
+  tenant:
+    default-id: ${DEFAULT_TENANT_ID:clinica-123}
+

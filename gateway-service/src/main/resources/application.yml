@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      routes:
+        - id: patient-fhir-service-pt
+          uri: ${PATIENT_SERVICE_URI:http://localhost:8081}
+          predicates:
+            - Path=/paciente/**
+          filters:
+            - StripPrefix=1
+        - id: patient-fhir-service-en
+          uri: ${PATIENT_SERVICE_URI:http://localhost:8081}
+          predicates:
+            - Path=/patient/**
+          filters:
+            - StripPrefix=1
+        - id: observation-fhir-service
+          uri: ${OBSERVATION_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/exame/**, /observation/**
+          filters:
+            - StripPrefix=1
+        - id: protocol-worker-service
+          uri: ${WORKER_SERVICE_URI:http://localhost:8085}
+          predicates:
+            - Path=/worker/**
+          filters:
+            - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.tcc: INFO
+    org.springframework.cloud.gateway: INFO

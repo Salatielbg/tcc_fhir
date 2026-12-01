@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>Baseline_TCC</name>
+    <description>ETL Batch Baseline (Pentaho PDI) para comparacao com Middleware CDC+FHIR</description>
+    <extended_description/>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <directory>/</directory>
+    <parameters/>
+    <log>
+      <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
+      <perf-log-table><connection/><schema/><table/><interval/><timeout_days/></perf-log-table>
+      <channel-log-table><connection/><schema/><table/><timeout_days/></channel-log-table>
+      <step-log-table><connection/><schema/><table/><timeout_days/></step-log-table>
+      <metrics-log-table><connection/><schema/><table/><timeout_days/></metrics-log-table>
+    </log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <shared_objects_file/>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/11/23 20:45:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/23 20:45:00.000</modified_date>
+    <key_for_session_key/>
+    <is_key_private>N</is_key_private>
+  </info>
+  <notepads/>
+  <connection>
+    <name>clinic_legacy</name>
+    <server>localhost</server>
+    <type>POSTGRESQL</type>
+    <access>Native</access>
+    <database>clinic_legacy</database>
+    <port>5432</port>
+    <username>postgres</username>
+    <password>postgrespassword</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>5432</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop>
+      <from>Table input Operadora</from>
+      <to>Insert / Update RAW ETL</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <step>
+    <name>Table input Operadora</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>clinic_legacy</connection>
+    <sql>SELECT
+  b.cd_beneficiario::bigint AS id,
+  1::integer AS grupo,
+  b.cd_pessoa::bigint AS pessoa,
+  b.cd_titulo::bigint AS contrato,
+  RPAD(b.nr_carteira, 17, '0') AS numero_carteira,
+  b.cd_titulo::bigint AS titular,
+  b.dt_inclusao AS data_inicio_cobertura,
+  CASE WHEN b.st_beneficiario = 'A' THEN TRUE ELSE FALSE END AS ativo,
+  b.dt_validade AS data_validade,
+  CASE WHEN b.st_beneficiario &lt;&gt; 'A' THEN b.dt_validade ELSE NULL END AS data_exclusao,
+  CASE UPPER(b.cd_grau_parentesco)
+    WHEN 'X' THEN '0'
+    WHEN 'E' THEN '2'
+    WHEN 'J' THEN '2'
+    WHEN 'F' THEN '10'
+    WHEN 'H' THEN '10'
+    WHEN 'P' THEN '50'
+    WHEN 'M' THEN '50'
+    WHEN 'S' THEN '52'
+    ELSE '60'
+  END AS grau_dependencia,
+  NOW() AS data_atualizacao,
+  NOW() AS created_at
+FROM operadora.tb_beneficiario b
+INNER JOIN operadora.tb_pessoa p ON p.cd_pessoa = b.cd_pessoa
+INNER JOIN operadora.tb_titular t ON t.cd_titulo = b.cd_titulo</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <lazy_conversion_active>N</lazy_conversion_active>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>160</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Insert / Update RAW ETL</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>clinic_legacy</connection>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>raw</schema>
+      <table>tb_beneficiario_etl</table>
+      <key>
+        <name>id</name>
+        <field>id</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value><name>id</name><rename>id</rename><update>N</update></value>
+      <value><name>grupo</name><rename>grupo</rename><update>Y</update></value>
+      <value><name>pessoa</name><rename>pessoa</rename><update>Y</update></value>
+      <value><name>contrato</name><rename>contrato</rename><update>Y</update></value>
+      <value><name>numero_carteira</name><rename>numero_carteira</rename><update>Y</update></value>
+      <value><name>titular</name><rename>titular</rename><update>Y</update></value>
+      <value><name>data_inicio_cobertura</name><rename>data_inicio_cobertura</rename><update>Y</update></value>
+      <value><name>ativo</name><rename>ativo</rename><update>Y</update></value>
+      <value><name>data_validade</name><rename>data_validade</rename><update>Y</update></value>
+      <value><name>data_exclusao</name><rename>data_exclusao</rename><update>Y</update></value>
+      <value><name>grau_dependencia</name><rename>grau_dependencia</rename><update>Y</update></value>
+      <value><name>data_atualizacao</name><rename>data_atualizacao</rename><update>Y</update></value>
+      <value><name>created_at</name><rename>created_at</rename><update>N</update></value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>416</xloc><yloc>128</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+  <attributes/>
+</transformation>

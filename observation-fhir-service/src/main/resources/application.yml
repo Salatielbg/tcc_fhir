@@ -1,0 +1,43 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: observation-fhir-service
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        concurrency: 2
+        max-concurrency: 4
+        prefetch: 25
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+
+observation:
+  mapping:
+    id: "after.id_exame"
+    code: "after.cod_interno_clinica"
+    value: "after.vl_resultado"
+    unit: "after.unidade_medida"
+    patientId: "after.id_pac_fk"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.tcc: INFO
+    org.springframework.amqp: WARN

@@ -1,0 +1,77 @@
+services:
+  patient-service:
+    build:
+      context: ./patient-fhir-service
+      dockerfile: Dockerfile
+    container_name: patient-fhir-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://legacy-db:5432/clinic_legacy
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgrespassword
+      - SPRING_RABBITMQ_HOST=broker
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+    restart: unless-stopped
+    depends_on:
+      - legacy-db
+      - broker
+
+  observation-service:
+    build:
+      context: ./observation-fhir-service
+      dockerfile: Dockerfile
+    container_name: observation-fhir-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_RABBITMQ_HOST=broker
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+    restart: unless-stopped
+    depends_on:
+      - broker
+
+  protocol-worker:
+    build:
+      context: ./protocol-worker-service
+      dockerfile: Dockerfile
+    container_name: protocol-worker-service
+    ports:
+      - "8085:8085"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://legacy-db:5432/clinic_legacy
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgrespassword
+      - SPRING_RABBITMQ_HOST=broker
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+    restart: unless-stopped
+    depends_on:
+      - legacy-db
+      - broker
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+      dockerfile: Dockerfile
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    environment:
+      - PATIENT_SERVICE_URI=http://patient-service:8081
+      - OBSERVATION_SERVICE_URI=http://observation-service:8082
+      - WORKER_SERVICE_URI=http://protocol-worker:8085
+    restart: unless-stopped
+    depends_on:
+      - patient-service
+      - observation-service
+      - protocol-worker
+
+networks:
+  default:
+    name: tcc-network

@@ -1,0 +1,20 @@
+{
+    "name": "clinic-postgres-connector",
+    "config": {
+        "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+        "tasks.max": "1",
+        "database.hostname": "legacy-db",
+        "database.port": "5432",
+        "database.user": "postgres",
+        "database.password": "postgrespassword",
+        "database.dbname": "clinic_legacy",
+        "database.server.name": "legacy_server",
+        "plugin.name": "pgoutput",
+        "table.include.list": "public.tb_paciente_cadastro,public.t_exames_resultado",
+        "topic.prefix": "cdc",
+        "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+        "key.converter.schemas.enable": "false",
+        "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+        "value.converter.schemas.enable": "false"
+    }
+}

@@ -1,0 +1,51 @@
+services:
+  legacy-db:
+    image: postgres:15
+    container_name: legacy-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: clinic_legacy
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - ./database/operadora-init.sql:/docker-entrypoint-initdb.d/02-operadora-init.sql
+      - ./database/tb_enrichment_rules.sql:/docker-entrypoint-initdb.d/03-tb_enrichment_rules.sql
+    command: ["postgres", "-c", "wal_level=logical"]
+
+  broker:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-broker
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  cdc-connector:
+    image: quay.io/debezium/server:2.4
+    container_name: debezium-cdc
+    environment:
+      - DEBEZIUM_SOURCE_DATABASE_HOSTNAME=legacy-db
+      - DEBEZIUM_SOURCE_DATABASE_PORT=5432
+      - DEBEZIUM_SOURCE_DATABASE_USER=postgres
+      - DEBEZIUM_SOURCE_DATABASE_PASSWORD=postgrespassword
+      - DEBEZIUM_SOURCE_DATABASE_DBNAME=clinic_legacy
+      - DEBEZIUM_SOURCE_DATABASE_SERVER_NAME=legacy_server
+      - DEBEZIUM_SOURCE_TABLE_INCLUDE_LIST=public.tb_paciente_cadastro,public.t_exames_resultado,operadora.tb_beneficiario
+      - DEBEZIUM_SINK_TYPE=rabbitmq
+      - DEBEZIUM_SINK_RABBITMQ_CONNECTION_HOST=broker
+      - DEBEZIUM_SINK_RABBITMQ_CONNECTION_PORT=5672
+      - DEBEZIUM_SINK_RABBITMQ_CONNECTION_USERNAME=guest
+      - DEBEZIUM_SINK_RABBITMQ_CONNECTION_PASSWORD=guest
+    volumes:
+      - ./database/debezium-application.properties:/debezium/conf/application.properties
+    depends_on:
+      - legacy-db
+      - broker
+
+networks:
+  default:
+    name: tcc-network
